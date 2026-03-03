@@ -1,0 +1,26 @@
+# Datavior — /public_html/api/.htaccess
+# Protects the /api directory: only .php files may be executed.
+
+Options -Indexes -ExecCGI
+AddHandler php-script .php
+
+# Block direct access to config files
+<FilesMatch "^(config\.php|config\.example\.php|\.htaccess)$">
+    Order deny,allow
+    Deny from all
+</FilesMatch>
+
+# Only allow POST requests to contact.php (GET returns 405)
+# Apache can't filter by method natively in .htaccess without mod_rewrite,
+# so the PHP script itself enforces this. This rule blocks non-PHP access.
+<FilesMatch "^contact\.php$">
+    Order allow,deny
+    Allow from all
+</FilesMatch>
+
+# CORS is handled in PHP. Set security headers here as well.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

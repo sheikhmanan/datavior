@@ -1,0 +1,113 @@
+# Datavior — public_html/.htaccess
+# Upload this file as .htaccess into the root of public_html.
+#
+# Handles:
+#   1. Force HTTPS
+#   2. www redirect (canonical)
+#   3. Next.js static export routing (trailingSlash: true)
+#   4. Cache headers for immutable assets
+#   5. Security headers
+#   6. Block access to sensitive paths
+
+Options -Indexes
+
+# ── 1. HTTPS + www canonical ───────────────────────────────────────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Force HTTPS
+    RewriteCond %{HTTPS} off
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Redirect non-www to www
+    RewriteCond %{HTTP_HOST} ^datavior\.com$ [NC]
+    RewriteRule ^ https://www.datavior.com%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# ── 2. Next.js static export routing ──────────────────────────────────────
+# With trailingSlash:true, Next.js generates /path/index.html for each route.
+# Apache serves index.html from directories by default (DirectoryIndex).
+# This rule handles the edge case where someone visits /path without trailing slash.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Serve existing files and directories directly
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # If the path has no extension and is a directory (with trailing slash), serve index.html
+    RewriteCond %{REQUEST_FILENAME}/index.html -f
+    RewriteRule ^(.*[^/])/?$ /$1/index.html [L]
+
+    # 404 fallback
+    ErrorDocument 404 /404/index.html
+</IfModule>
+
+# ── 3. Immutable asset caching (_next/static/) ─────────────────────────────
+<IfModule mod_expires.c>
+    ExpiresActive On
+
+    # Next.js hashed static assets — cache forever (immutable)
+    <FilesMatch "\.(js|css|woff|woff2|ttf|otf|eot)$">
+        ExpiresDefault "access plus 1 year"
+    </FilesMatch>
+
+    # Images
+    <FilesMatch "\.(png|jpg|jpeg|gif|svg|ico|webp|avif)$">
+        ExpiresDefault "access plus 30 days"
+    </FilesMatch>
+
+    # HTML — always revalidate
+    <FilesMatch "\.html$">
+        ExpiresDefault "access plus 0 seconds"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Immutable JS/CSS assets produced by Next.js (contain content hash in filename)
+    <FilesMatch "^_next/static/">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # HTML pages — no cache (always fresh)
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+    </FilesMatch>
+</IfModule>
+
+# ── 4. Security headers ────────────────────────────────────────────────────
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set X-XSS-Protection "1; mode=block"
+
+    # Content Security Policy
+    # Adjust if you add third-party scripts (analytics, etc.)
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://calendly.com https://challenges.cloudflare.com; frame-src https://calendly.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self';"
+</IfModule>
+
+# ── 5. Block sensitive paths ───────────────────────────────────────────────
+# Deny access to config, storage, and hidden files
+<FilesMatch "(^\.htaccess|config\.php|config\.example\.php|\.env|\.git|composer\.(json|lock))$">
+    Order deny,allow
+    Deny from all
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    # Block access to any /storage/ directory if it ends up inside public_html
+    RewriteRule ^storage/ - [F,L]
+    # Block PHP in uploads if you ever add file upload support
+    RewriteRule ^uploads/.*\.php$ - [F,L]
+</IfModule>
+
+# ── 6. Gzip compression ────────────────────────────────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json text/plain image/svg+xml
+</IfModule>
+
+# ── 7. DirectoryIndex ─────────────────────────────────────────────────────
+DirectoryIndex index.html index.php

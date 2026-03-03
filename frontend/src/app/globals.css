@@ -1,0 +1,93 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply font-sans text-ink bg-white;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Focus ring — accessible, on-brand */
+  :focus-visible {
+    outline: 2px solid #DA0018;
+    outline-offset: 3px;
+  }
+
+  /* Skip to main content link */
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-card;
+  }
+}
+
+@layer components {
+  .container-site {
+    @apply w-full max-w-site mx-auto px-6 lg:px-8;
+  }
+
+  .section-padding {
+    @apply py-[96px];
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 h-12 px-8 bg-primary hover:bg-primary-hover text-white font-bold rounded-card transition-colors duration-150 text-sm tracking-wide whitespace-nowrap;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 h-12 px-8 border border-line text-ink hover:border-primary hover:text-primary font-bold rounded-card transition-colors duration-150 text-sm tracking-wide whitespace-nowrap;
+  }
+
+  .card {
+    @apply bg-white border border-line rounded-card shadow-card p-8;
+  }
+
+  .section-label {
+    @apply text-xs font-bold tracking-[0.12em] uppercase text-primary;
+  }
+
+  .prose-article h2 {
+    @apply text-2xl font-bold text-ink mt-10 mb-4;
+  }
+  .prose-article h3 {
+    @apply text-xl font-bold text-ink mt-8 mb-3;
+  }
+  .prose-article p {
+    @apply text-ink-muted text-body-lg mb-5;
+  }
+  .prose-article ul {
+    @apply list-disc list-inside text-ink-muted text-body-lg mb-5 space-y-1;
+  }
+  .prose-article li {
+    @apply text-ink-muted;
+  }
+  .prose-article strong {
+    @apply text-ink font-bold;
+  }
+  .prose-article code {
+    @apply font-mono text-sm bg-soft px-1.5 py-0.5 rounded text-ink;
+  }
+  .prose-article pre {
+    @apply font-mono text-sm bg-ink text-soft rounded-card p-6 overflow-x-auto mb-6;
+  }
+  .prose-article table {
+    @apply w-full border-collapse mb-6 text-sm;
+  }
+  .prose-article th {
+    @apply text-left font-bold text-ink bg-soft px-4 py-2 border border-line;
+  }
+  .prose-article td {
+    @apply text-ink-muted px-4 py-2 border border-line;
+  }
+}
